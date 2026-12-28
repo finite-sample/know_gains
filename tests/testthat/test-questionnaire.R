@@ -45,3 +45,11 @@ test_that("domain coverage changes measurement while preserving total learning",
   expect_equal(nrow(paired), 12)
   expect_equal(paired$post_minus_gain, paired$correlation_post_score - paired$correlation_observed_gain)
 })
+
+test_that("gain ranks in questionnaire comparisons agree with integer counts", {
+  pre <- rbind(c(1, 1, 0, 0, 0), rep(0, 5), rep(1, 5))
+  post <- pre
+  post[1:2, 3] <- 1
+  result <- score_metrics(pre, post, c(1, 1, 0))
+  expect_equal(result$rank_correlation[result$estimator == "observed_gain"], 1)
+})

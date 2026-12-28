@@ -133,7 +133,7 @@ piecewise_moments <- function(b = 2, beta = 1.5, maximum = 1) {
 score_metrics <- function(pre, post, truth) {
   x1 <- rowMeans(pre)
   x2 <- rowMeans(post)
-  scores <- list(baseline = x1, observed_gain = x2 - x1, post_score = x2)
+  scores <- list(baseline = x1, observed_gain = rowMeans(post - pre), post_score = x2)
   purrr::imap_dfr(scores, function(score, estimator) {
     tibble::tibble(
       estimator = estimator, n = length(truth),
@@ -392,7 +392,9 @@ compare_learning_estimators <- function(scenario, replicate, seed, training_n = 
     x1 <- rowMeans(test$pre)
     x2 <- rowMeans(test$post)
     adjusted <- rowMeans(sweep(sweep(test$post, 2, test$guess, `-`), 2, 1 - test$guess, `/`))
-    scores <- list(baseline = x1, observed_gain = x2 - x1, post_score = x2, guess_adjusted_post = adjusted)
+    scores <- list(
+      baseline = x1, observed_gain = rowMeans(test$post - test$pre), post_score = x2, guess_adjusted_post = adjusted
+    )
     status <- "ok"
     warnings <- ""
     fitted <- tryCatch(fit_joint_irt(train$pre, train$post, train$guess), error = identity)
