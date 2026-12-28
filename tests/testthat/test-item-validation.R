@@ -76,3 +76,22 @@ test_that("fold-specific residualization does not fit held-out responses", {
   expect_equal(a$scores$residualized[-1], b$scores$residualized[-1])
   expect_equal(a$validation_gain, b$validation_gain)
 })
+
+test_that("equal numbers of newly correct answers retain tied gain ranks", {
+  pre <- rbind(c(1, 1, 0, 0, 0, 0, 0), rep(0, 7))
+  post <- pre
+  post[, 3] <- 1
+  prediction <- validation_predictions(pre, post, pre, post, list(predictor = 1:5, validation = 6:7))
+  expect_equal(rank(prediction$scores$observed_gain), c(1.5, 1.5))
+})
+
+test_that("adjacent replications do not recycle the previous fold's item draw", {
+  responses <- tidyr::expand_grid(
+    poll_id = "p", respondent_id = as.character(1:20),
+    item_id = paste0("item", 1:12), wave = c("t1", "t2")
+  ) |>
+    dplyr::mutate(small_group_id = respondent_id, correct = 1)
+  draws <- validate_item_subsets(responses, 2)$partitions |>
+    dplyr::filter(mode == "random")
+  expect_false(identical(draws$predictor_items[2:5], draws$predictor_items[6:9]))
+})

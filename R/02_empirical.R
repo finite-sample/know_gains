@@ -78,13 +78,15 @@ validation_predictions <- function(pre_train, post_train, pre_test, post_test, p
   )
   x1 <- rowMeans(pre_test[, p, drop = FALSE])
   x2 <- rowMeans(post_test[, p, drop = FALSE])
+  # Subtract before averaging so the same net number correct always gets the same rank.
+  gain <- rowMeans(post_test[, p, drop = FALSE] - pre_test[, p, drop = FALSE])
   residual <- if (stats::sd(train$x1) == 0) {
     x2 - mean(train$x2)
   } else {
     x2 - stats::predict(stats::lm(x2 ~ x1, train), newdata = data.frame(x1 = x1))
   }
   list(
-    scores = list(baseline = x1, post_score = x2, observed_gain = x2 - x1, residualized = residual),
+    scores = list(baseline = x1, post_score = x2, observed_gain = gain, residualized = residual),
     validation_gain = rowMeans(post_test[, v, drop = FALSE] - pre_test[, v, drop = FALSE])
   )
 }
@@ -113,8 +115,10 @@ validate_item_subsets <- function(responses, replications = 100, seed = 20263010
       for (fold in seq_len(5)) {
         test <- folds == fold
         train <- !test
+        # Keep respondent splits fixed and give each fold its own item draw.
+        item_seed <- -(5 * split_seed + fold)
         for (mode in c("random", "easy")) {
-          partition <- validation_partition(panel$pre[train, , drop = FALSE], mode, split_seed + fold)
+          partition <- validation_partition(panel$pre[train, , drop = FALSE], mode, item_seed)
           key <- paste(poll, replication, fold, mode, sep = "/")
           partitions[[key]] <- tibble::tibble(
             poll_id = poll, replicate = replication, fold = fold, mode = mode,
